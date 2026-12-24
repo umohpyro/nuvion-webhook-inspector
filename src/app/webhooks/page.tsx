@@ -4,7 +4,7 @@ import { PageShell } from "@/components/page-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WebhookManager } from "@/components/webhook-manager";
 import { getConfig } from "@/lib/config";
-import { nuvion, type List, type Webhook } from "@/lib/nuvion";
+import { nuvion, type Webhook } from "@/lib/nuvion";
 import { receiverUrl } from "./actions";
 
 export const metadata: Metadata = { title: "Webhooks" };
@@ -22,9 +22,9 @@ export default function WebhooksPage() {
 async function Manager() {
   const { entityId } = await getConfig();
   const [list, defaultUrl] = await Promise.all([
-    nuvion<List<Webhook>>("GET", `/entity-webhooks?entity_id=${entityId}&limit=50`),
+    (await nuvion()).webhooks.list({ entity_id: entityId, limit: 50 }),
     receiverUrl(),
   ]);
-  const hooks = list.data.map((h) => ({ id: h.id, url: h.url, description: h.description ?? null, status: h.status ?? null }));
+  const hooks = (list.data as Webhook[]).map((h) => ({ id: h.id, url: h.url, description: h.description ?? null, status: h.status ?? null }));
   return <WebhookManager defaultUrl={defaultUrl} hooks={hooks} />;
 }

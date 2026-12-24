@@ -5,7 +5,8 @@ import { z } from "zod";
 import { clearConfig, configSchema, getConfig, saveConfig } from "@/lib/config";
 import { guard, throttle } from "@/lib/action";
 import { ConfigError } from "@/lib/env";
-import { NuvionError, nuvionAs, type List } from "@/lib/nuvion";
+import { NuvionApiError } from "@umohpyro/nuvion";
+import { nuvionAs } from "@/lib/nuvion";
 
 /*
  * Server Actions are public POST endpoints. These ones only ever act with the key the visitor typed, on that
@@ -21,7 +22,7 @@ export async function lookup(input: z.input<typeof keySchema>) {
   return guard(async () => {
     await throttle();
     const { apiKey } = keySchema.parse(input);
-    const all = await nuvionAs<List<{ id: string; name: string; status: string }>>(apiKey, "GET", "/entities?limit=50");
+    const all = await nuvionAs(apiKey).entities.list({ limit: 50 });
     return { entities: all.data.filter((e) => e.status === "approved").slice(0, 10).map((e): Option => ({ id: e.id, name: e.name })) };
   });
 }
@@ -31,7 +32,7 @@ export async function lookupStored() {
   return guard(async () => {
     await throttle();
     const { apiKey } = await getConfig();
-    const all = await nuvionAs<List<{ id: string; name: string; status: string }>>(apiKey, "GET", "/entities?limit=50");
+    const all = await nuvionAs(apiKey).entities.list({ limit: 50 });
     return { entities: all.data.filter((e) => e.status === "approved").slice(0, 10).map((e): Option => ({ id: e.id, name: e.name })) };
   });
 }
@@ -48,9 +49,9 @@ export async function connect(input: z.input<typeof configSchema>) {
     await throttle();
     const cfg = configSchema.parse(input);
     try {
-      await nuvionAs(cfg.apiKey, "GET", `/entity-webhooks?entity_id=${cfg.entityId}&limit=1`);
+      await nuvionAs(cfg.apiKey).webhooks.list({ entity_id: cfg.entityId, limit: 1 });
     } catch (e) {
-      if (e instanceof NuvionError && e.httpStatus === 403) throw new ConfigError("This key's role cannot manage webhooks. Use a sandbox key with the Owner or Developer role.");
+      if (e instanceof NuvionApiError && e.status === 403) throw new ConfigError("This key's role cannot manage webhooks. Use a sandbox key with the Owner or Developer role.");
       throw e;
     }
     await saveConfig(cfg);

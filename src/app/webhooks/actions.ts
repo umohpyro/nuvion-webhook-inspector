@@ -6,7 +6,7 @@ import { z } from "zod";
 import { guard, throttle } from "@/lib/action";
 import { getConfig } from "@/lib/config";
 import { EVENT_GROUPS, EVENT_NAMES } from "@/lib/events";
-import { nuvion, type Webhook, type WebhookLog } from "@/lib/nuvion";
+import { nuvion, type WebhookLog } from "@/lib/nuvion";
 
 /** Where Nuvion should deliver by default: this app's own receiver, so a registered webhook works right away. */
 export async function receiverUrl(): Promise<string> {
@@ -27,7 +27,7 @@ export async function createWebhook(input: z.input<typeof createSchema>) {
     await throttle();
     const { url, description } = createSchema.parse(input);
     const { entityId } = await getConfig();
-    const hook = await nuvion<Webhook>("POST", "/entity-webhooks", {
+    const hook = await (await nuvion()).webhooks.create({
       url,
       description: description || "Webhook inspector",
       entity_id: entityId,
@@ -42,7 +42,8 @@ export async function createWebhook(input: z.input<typeof createSchema>) {
 export async function deleteWebhook(id: string) {
   return guard(async () => {
     await throttle();
-    await nuvion("DELETE", `/entity-webhooks/${idSchema.parse(id)}`);
+    const { entityId } = await getConfig();
+    await (await nuvion()).webhooks.delete(idSchema.parse(id), { entity_id: entityId });
     revalidatePath("/webhooks");
     return {};
   });
@@ -60,7 +61,8 @@ export async function sendTest(input: z.input<typeof testSchema>) {
     await throttle();
     const { id, group, name } = testSchema.parse(input);
     const { entityId } = await getConfig();
-    const log = await nuvion<WebhookLog>("POST", "/webhook-tests", { entity_webhook_id: id, event_group: group, event_name: name, entity_id: entityId });
+    // Not an SDK method yet: `request` reaches any endpoint with the same errors.
+    const log = await (await nuvion()).request<WebhookLog>("POST", "/webhook-tests", { body: { entity_webhook_id: id, event_group: group, event_name: name, entity_id: entityId } });
     revalidatePath("/deliveries");
     return { status: log.response?.status ?? null, ms: log.duration.response_received - log.duration.request_sent };
   });

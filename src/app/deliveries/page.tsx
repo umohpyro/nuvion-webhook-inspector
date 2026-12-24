@@ -5,7 +5,7 @@ import { DeliveryCard, type Delivery } from "@/components/delivery-card";
 import { PageShell } from "@/components/page-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getConfig } from "@/lib/config";
-import { nuvion, type List, type WebhookLog } from "@/lib/nuvion";
+import { nuvion, type WebhookLog } from "@/lib/nuvion";
 
 export const metadata: Metadata = { title: "Deliveries" };
 
@@ -21,8 +21,8 @@ export default function DeliveriesPage() {
 
 async function Deliveries() {
   const { entityId } = await getConfig();
-  const logs = await nuvion<List<WebhookLog>>("GET", `/webhook-logs?entity_id=${entityId}&limit=30`);
-  const rows: Delivery[] = logs.data.map((l) => ({
+  const logs = await (await nuvion()).webhooks.logs({ entity_id: entityId, limit: 30 });
+  const rows: Delivery[] = (logs.data as WebhookLog[]).map((l) => ({
     id: l.id,
     event: (l.request.body as { event?: string } | null)?.event ?? "unknown",
     url: l.url,
