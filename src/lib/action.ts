@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { ConfigError } from "@/lib/env";
 import { limited } from "@/lib/ratelimit";
-import { NuvionError } from "@/lib/nuvion";
+import { NuvionApiError, NuvionError } from "@umohpyro/nuvion";
 
 export type Result<T extends object = object> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -12,8 +12,8 @@ export async function guard<T extends object>(fn: () => Promise<T>): Promise<Res
     return { ok: true, ...(await fn()) };
   } catch (e) {
     if (e instanceof NuvionError) {
-      if (e.httpStatus === 401) return { ok: false, error: "Nuvion rejected that API key. Check it is a sandbox key from your own dashboard." };
-      return { ok: false, error: e.summary };
+      if (e instanceof NuvionApiError && e.status === 401) return { ok: false, error: "Nuvion rejected that API key. Check it is a sandbox key from your own dashboard." };
+      return { ok: false, error: e.message };
     }
     if (e instanceof z.ZodError) return { ok: false, error: e.issues[0]?.message ?? "Check your details." };
     if (e instanceof ConfigError) return { ok: false, error: e.message };

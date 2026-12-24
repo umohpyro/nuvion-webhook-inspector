@@ -2,6 +2,8 @@
 
 A small debugging tool for [Nuvion](https://docs.nuvion.co) webhooks on the sandbox. You register an endpoint, fire a sample event at it, read every delivery Nuvion attempted (headers, payload, your endpoint's response), and check the HMAC signature in your browser. It has **no database**: Nuvion's own webhook log holds all state. It runs on Next.js 16, React 19, Tailwind CSS 4 and shadcn/ui.
 
+It calls Nuvion through the [Nuvion Node SDK](https://github.com/umohpyro/nuvion-node) ([`@umohpyro/nuvion`](https://www.npmjs.com/package/@umohpyro/nuvion), unofficial).
+
 > Independent demo. Sandbox only, no real money. Not affiliated with or endorsed by any payment scheme. See [the privacy page](/privacy).
 
 ## What it shows
@@ -34,7 +36,6 @@ Nuvion delivers only to `https` URLs, so on `localhost` register a public URL (a
 |---|---|
 | `SESSION_SECRET` | Required in production: a long random string that seals the cookie. Local development generates one for you |
 | `PUBLIC_APP_URL` | Optional. The public URL, used for the Open Graph image |
-| `NUVION_API_URL` | Optional. Must be a `*.nuvion.dev` host |
 
 Checks:
 
